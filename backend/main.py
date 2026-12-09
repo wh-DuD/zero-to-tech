@@ -1,46 +1,28 @@
-from http.server import BaseHTTPRequestHandler, HTTPServer
-import json
+from fastapi import FastAPI
+# pydantic是管数据的解析和校验, BaseModel是它提供用来声明某一个类型数据长什么样的
+from pydantic import BaseModel 
+
+app = FastAPI()
 
 profile = {
     "heroTitle": "关于我",
     "heroSubtitle": "项目，创意，灵感，心得，我的作品",
 }
 
-class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        if self.path == "/api/profile":
-            self.send_response(200)
-            self.send_header("Content-type", "application/json")
-            self.end_headers()
-            body = json.dumps(profile, ensure_ascii=False) # 让中文原样输出
-            self.wfile.write(body.encode("utf-8"))
-        else:
-            self.send_response(404)
-            self.end_headers()
+# 要求提供一个叫text的值, 并且类型是字符串
+class AnalyzeRequest(BaseModel):
+    text: str
 
-print("后端已启动: http://localhost:8000/api/profile")
-HTTPServer(("", 8000), Handler).serve_forever()
+# 装饰器 意思是 往/api/profile这个路径发的GET请求 交给下面这个函数处理
+@app.get("/api/profile")
+def get_profile():
+    return profile
 
-
-""" curl -v http://localhost:8000/api/profile
-* Host localhost:8000 was resolved.                                                                              
-* IPv6: ::1                                                                                                      
-* IPv4: 127.0.0.1                                                                                                
-*   Trying [::1]:8000...                                                                                         
-*   Trying 127.0.0.1:8000...                                                                                     
-* Established connection to localhost (127.0.0.1 port 8000) from 127.0.0.1 port 62810                            
-* using HTTP/1.x                                                                                                 
-> GET /api/profile HTTP/1.1                                                                                      
-> Host: localhost:8000                                                                                           
-> User-Agent: curl/8.18.0                                                                                        
-> Accept: */*                                                                                                    
->                                                                                                                
-* Request completely sent off                                                                                    
-* HTTP 1.0, assume close after body
-< HTTP/1.0 200 OK
-< Server: BaseHTTP Python/3.15.3
-< Date: Wed, 09 Dec 2026 08:36:57 GMT
-< Content-type: application/json
-< 
-{"heroTitle": "关于我", "heroSubtitle": "项目，创意，灵感，心得，我的作品"}* shutting down connection #0
-"""
+@app.post("/api/analyze")
+def analyze(req: AnalyzeRequest): # 定义接收的请求体, 必须是AnalyzeRequest类型的
+    return {
+        "text": req.text,
+        "score": 0.5,
+        "lable": "偏平静",
+        "pinyin": "待办",
+    }

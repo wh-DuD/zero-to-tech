@@ -11,3 +11,5 @@ dist
 .next
 out
 
+backend/__pycache__
+*.pyc

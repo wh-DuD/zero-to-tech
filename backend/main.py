@@ -3,6 +3,8 @@ from fastapi import FastAPI
 from pydantic import BaseModel 
 # 中间件
 from fastapi.middleware.cors import CORSMiddleware
+from pypinyin import lazy_pinyin, Style
+from snownlp import SnowNLP
 
 app = FastAPI()
 
@@ -36,11 +38,23 @@ class AnalyzeRequest(BaseModel):
 def get_profile():
     return profile
 
+def score_label(score):
+    if score >= 0.6:
+        return "偏积极"
+    elif score <= 0.4:
+        return "偏消极"
+    else:
+        return "中性"
+
 @app.post("/api/analyze")
 def analyze(req: AnalyzeRequest): # 定义接收的请求体, 必须是AnalyzeRequest类型的
+    text = req.text
+    score = round(SnowNLP(text).sentiments, 2) 
+    pinyin = "".join(lazy_pinyin(text, style=Style.TONE))
+    label = score_label(score)
     return {
-        "text": req.text,
-        "score": 0.5,
-        "label": "偏平静",
-        "pinyin": "待办",
+        "text": text,
+        "score": score,
+        "label": label,
+        "pinyin": pinyin,
     }

@@ -5,6 +5,10 @@ from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from pypinyin import lazy_pinyin, Style
 from snownlp import SnowNLP
+from storage import get_history, save_record, init_db
+from datetime import datetime, timezone
+
+init_db()
 
 app = FastAPI()
 
@@ -52,9 +56,17 @@ def analyze(req: AnalyzeRequest): # 定义接收的请求体, 必须是AnalyzeRe
     score = round(SnowNLP(text).sentiments, 2) 
     pinyin = "".join(lazy_pinyin(text, style=Style.TONE))
     label = score_label(score)
-    return {
+    created_time = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    result = {
         "text": text,
         "score": score,
         "label": label,
         "pinyin": pinyin,
+        "created_at": created_time,
     }
+    save_record(result)
+    return result
+
+@app.get("/api/history")
+def history():
+    return get_history(10)

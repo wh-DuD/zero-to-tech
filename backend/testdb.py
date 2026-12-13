@@ -1,4 +1,5 @@
 import sqlite3
+import pandas as pd
 
 DB_FILE = "history.db"
 
@@ -8,6 +9,14 @@ def get_conn():
     return conn
 
 def execute(sql):
+    conn = sqlite3.connect(DB_FILE)
+    try:
+        df = pd.read_sql_query(sql, conn)
+    finally:
+        conn.close()
+    print(df)
+
+def execute_origin(sql):
     conn = get_conn()
     cur = conn.cursor()
     rows = cur.execute(sql).fetchall()
@@ -27,7 +36,7 @@ def main():
             if sql == "q":
                 break
             else:
-                execute(sql)
+                execute_origin(sql)
         except:
             print("错了, 再来")
 

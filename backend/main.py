@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 # pydantic是管数据的解析和校验, BaseModel是它提供用来声明某一个类型数据长什么样的
 from pydantic import BaseModel 
 # 中间件
@@ -7,6 +7,8 @@ from pypinyin import lazy_pinyin, Style
 from snownlp import SnowNLP
 from storage import get_history, save_record, init_db
 from datetime import datetime, timezone
+import uuid
+
 
 init_db()
 
@@ -16,7 +18,23 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"], # 现在我后端认可你这个源了
     allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+    allow_credentials=True,
 )
+
+def get_session_id(request: Request, response: Response) -> str:
+    sid = request.cookies.get("session_id") # 先看有没有
+    if not sid:
+        sid = uuid.uuid4().hex
+        response.set_cookie(
+            "session_id", 
+            sid,
+            httponly=True,
+            samesite="lax",
+            max_age=60 * 60 * 24 * 30, # 30天
+        )
+    return sid
+    
 
 profile = {
   "heroTitle": "关于我",
@@ -51,7 +69,8 @@ def score_label(score):
         return "中性"
 
 @app.post("/api/analyze")
-def analyze(req: AnalyzeRequest): # 定义接收的请求体, 必须是AnalyzeRequest类型的
+def analyze(req: AnalyzeRequest, request: Request, response: Response): # 定义接收的请求体, 必须是AnalyzeRequest类型的
+    sid = get_session_id(request, response)
     text = req.text
     score = round(SnowNLP(text).sentiments, 2) 
     pinyin = "".join(lazy_pinyin(text, style=Style.TONE))
@@ -64,9 +83,10 @@ def analyze(req: AnalyzeRequest): # 定义接收的请求体, 必须是AnalyzeRe
         "pinyin": pinyin,
         "created_at": created_time,
     }
-    save_record(result)
+    save_record(sid, result)
     return result
 
 @app.get("/api/history")
-def history():
-    return get_history(10)
+def history(request: Request, response: Response, limit: int=10):
+    sid = get_session_id(request, response)
+    return get_history(sid, limit)

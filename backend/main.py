@@ -8,7 +8,12 @@ from snownlp import SnowNLP
 from storage import get_history, save_record, init_db
 from datetime import datetime, timezone
 import uuid
+import os
+from dotenv import load_dotenv
 
+load_dotenv()                        # ← 读同目录下的 .env
+
+ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS").split(",")
 
 init_db()
 
@@ -16,7 +21,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"], # 现在我后端认可你这个源了
+    allow_origins=ALLOWED_ORIGINS, # 现在我后端认可你这个源了
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
     allow_credentials=True,
